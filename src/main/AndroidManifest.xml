@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="tachiyomi.animeextension" />
+
+    <application
+        android:allowBackup="false"
+        android:label="${appName}">
+        <meta-data
+            android:name="aniyomix.name"
+            android:value="Search Template" />
+        <meta-data
+            android:name="tachiyomi.animeextension.class"
+            android:value=".SearchEngineTemplate" />
+        <meta-data
+            android:name="tachiyomi.animeextension.nsfw"
+            android:value="0" />
+    </application>
+</manifest>
