@@ -2,14 +2,17 @@
 
 A standalone template for building a [Niaromi](https://github.com/workwithshabd/niaromi) / Aniyomi-compatible **Watch extension** and hosting your own **custom extension store**.
 
-Whenever a user searches in [Niaromi](https://github.com/workwithshabd/niaromi), the extension URL-encodes the search query, fills `{query}` (and optionally `{page}`) into your search URL template, fetches the response over HTTPS, parses either **JSON** or **HTML** results, and loads item details, episodes, and direct playable media URLs (`.mp4`, `.m3u8`, or `.mpd`).
+Includes two direct-stream sources:
 
-> Intended for websites, APIs, and media catalogs you own or are authorized to stream (for example, self-hosted libraries or public-domain / open-movie archives).
+1. **`SearchEngineTemplate`** — URL-encodes the user's search query, substitutes `{query}` (and optionally `{page}`) into your HTTPS search URL template, parses **JSON** or **HTML** results, and returns direct `.mp4` / `.m3u8` / `.mpd` links.
+2. **`GoogleDriveSource`** — connects to the official **Google Drive API v3** so users can search, stream, and download their own or authorized videos stored in Google Drive (supports both a Drive API key for link-shared files and an optional OAuth bearer token for private files, plus an optional folder URL/ID).
+
+> Intended for websites, APIs, and media libraries you own or are authorized to stream (for example, your own Google Drive folder, self-hosted server, or public-domain / open-movie archives).
 
 ## Structure
 
 ```text
-extension-template/
+niaromi-extension-template/
 ├── build.gradle.kts
 ├── settings.gradle.kts
 ├── repo/
@@ -18,10 +21,20 @@ extension-template/
 └── src/main/
     ├── AndroidManifest.xml
     └── kotlin/eu/kanade/tachiyomi/animeextension/en/searchtemplate/
-        └── SearchEngineTemplate.kt
+        ├── SearchEngineTemplate.kt
+        └── GoogleDriveSource.kt
 ```
 
-## 1. Configure your website
+## 1. Set up Google Drive source
+
+1. Enable **Google Drive API** in Google Cloud Console and create an API key (never commit keys to Git).
+2. In Niaromi, open the **Google Drive** extension's **Settings**:
+   - **Google Drive API key** — required for link-shared files (`Anyone with the link`).
+   - **Folder ID or folder URL (optional)** — paste either the folder ID or full `https://drive.google.com/drive/folders/...` link to restrict browsing and searching to that folder.
+   - **OAuth bearer token (optional)** — only needed for private Drive files not shared by link.
+3. Search any video filename in **Explore**; Niaromi queries `https://www.googleapis.com/drive/v3/files` and streams/downloads directly via `?alt=media`.
+
+## 2. Configure the generic search template
 
 Open `src/main/kotlin/eu/kanade/tachiyomi/animeextension/en/searchtemplate/SearchEngineTemplate.kt` and update the default constants (or change them later inside the extension's **Settings** screen in Niaromi):
 
@@ -33,7 +46,7 @@ Open `src/main/kotlin/eu/kanade/tachiyomi/animeextension/en/searchtemplate/Searc
 - **JSON mode:** expects either a top-level array or an object containing `results` or `items`, where each entry exposes `title` (or `name`), `url` (or `link`/`id`), and optional `thumbnail` (or `image`/`poster`). Item/episode responses may return `episodes` (array of `{ name, url }`) and `videos` (array of `{ url, quality }`) or a single `videoUrl` / `url`.
 - **HTML mode:** customize the CSS selectors (`itemSelector`, `titleSelector`, `linkSelector`, `thumbnailSelector`, `nextPageSelector`, `episodeSelector`, `videoSelector`) to match your page markup.
 
-## 2. Match Niaromi's store requirements
+## 3. Match Niaromi's store requirements
 
 Niaromi reads `index.min.json` over HTTPS (`AnimeIndex.kt` and `AnimeExtensions.kt`):
 
@@ -42,12 +55,11 @@ Niaromi reads `index.min.json` over HTTPS (`AnimeIndex.kt` and `AnimeExtensions.
 - All repository and APK URLs **must** use `https://`.
 - The APK must be signed with your keystore; Niaromi verifies the certificate signature before trusting and loading it.
 
-## 3. Publish as a standalone GitHub repo
+## 4. Publish your store repo
 
-1. Copy this `extension-template/` directory into its own GitHub repository.
-2. Build and sign the release APK (passing your own `extensions-lib` dependency and signing keystore), then place it in `repo/apk/`.
-3. Update `repo/index.min.json` with your `name`, `pkg`, `apk`, `lang`, `code`, `version`, and `sources` array.
-4. Push to GitHub and add this URL in Niaromi (**Settings → Browse → Extension stores**):
+1. Build and sign the release APK using your keystore env vars (`KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`), then place it in `repo/apk/`.
+2. Update `repo/index.min.json` if you change `name`, `pkg`, `apk`, `version`, or `sources`.
+3. Push to GitHub and add this URL in Niaromi (**Settings → Browse → Extension stores**):
 
 ```text
 https://github.com/<your-username>/<your-repo>/tree/main/repo

@@ -11,7 +11,7 @@
             android:value="Search Template" />
         <meta-data
             android:name="tachiyomi.animeextension.class"
-            android:value=".SearchEngineTemplate" />
+            android:value=".SearchEngineTemplate;.GoogleDriveSource" />
         <meta-data
             android:name="tachiyomi.animeextension.nsfw"
             android:value="0" />
